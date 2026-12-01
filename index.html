@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surf Training Tracker</title>
+<meta name="theme-color" content="#0b3a5b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a coach's waterproof log card, plain and direct
+   IDEA: the laminated session card a surf coach hands you
+   PICTURE: the live checklist itself, with a wave-line week strip
+   COLOUR and TYPE: deep sea blue band, white card, coral accent; Barlow Condensed + Barlow
+   LAYOUT: one column, today first, phase and hip check below */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f7,#06141f);--card:light-dark(#ffffff,#0c2233);--ink:light-dark(#0d1b26,#e6eef3);--mute:light-dark(#566573,#93a7b5);--sea:#0b3a5b;--sea2:light-dark(#dbe8f1,#12324a);--acc:#ff5a3c;--ok:light-dark(#0a7a6b,#4fd1bd);--line:light-dark(#dde3e8,#1d3a50)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.top{background:var(--sea);color:#fff;padding:22px max(5vw,16px) 64px;position:relative}
+.top h1{font-size:clamp(32px,6vw,46px)}
+.top p{margin:6px 0 0;color:#cfe0ec}
+.wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:40px;display:block}
+.wrap{max-width:760px;margin:-40px auto 0;padding:0 max(4vw,12px) 48px;position:relative}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 2px;text-align:center;font:inherit;cursor:pointer;min-height:64px}
+.day b{display:block;font-family:"Barlow Condensed";font-size:18px}
+.day small{color:var(--mute);font-size:13px}
+.day.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.meter{height:5px;background:var(--sea2);border-radius:3px;margin:6px 6px 0;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.head h2{font-size:32px}
+.pct{font-family:"Barlow Condensed";font-size:24px;color:var(--ok);white-space:nowrap}
+h3{font-size:22px;margin:16px 0 6px;color:var(--mute)}
+.item{border-top:1px solid var(--line);padding:10px 0}
+.row{display:flex;gap:12px;align-items:flex-start}
+.row input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--ok);flex:none}
+.row label{flex:1;cursor:pointer}
+.row label b{font-weight:600}
+.sets{display:block;color:var(--mute);font-size:15px}
+.done label b{text-decoration:line-through;color:var(--mute)}
+details{margin:6px 0 0 38px}
+summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:32px}
+details ol{margin:6px 0;padding-left:20px}
+details li{margin:3px 0}
+a.vid{display:inline-block;margin:4px 0 2px;color:var(--acc);font-weight:600}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.ph{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px;min-height:44px;cursor:pointer;font-weight:600}
+.ph.on{background:var(--sea);color:#fff;border-color:var(--sea)}
+.note{color:var(--mute);font-size:15px;margin:6px 0 0}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.score{font-family:"Barlow Condensed";font-size:40px;line-height:1}
+.bars{display:flex;gap:4px;align-items:flex-end;height:60px;margin-top:10px}
+.bars span{flex:1;background:var(--sea2);border-radius:3px 3px 0 0;min-height:3px}
+.bars span.hi{background:var(--acc)}
+.hint{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--sea2);font-weight:500}
+ul.rules{margin:6px 0;padding-left:20px}
+ul.rules li{margin:4px 0}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:600px){.head h2{font-size:28px}.day small{font-size:12px}details{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Dry-land surf training</h1>
+  <p id="sub">Tap a day, tick things off as you go. Saved on this device.</p>
+  <svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C150 2 300 42 450 22 S750 2 900 22 S1100 40 1200 18 V40 H0Z" fill="var(--bg)"/></svg>
+</header>
+<main class="wrap">
+  <section class="card" aria-label="This week">
+    <div class="week" id="week"></div>
+  </section>
+  <section class="card" id="session" aria-live="polite"></section>
+  <section class="card">
+    <h2 style="font-size:28px">Hip check</h2>
+    <p class="note">How much did the front of your hip pinch today, during training or the next morning? 0 is none, 10 is worst.</p>
+    <div class="row" style="align-items:center;margin-top:8px"><input type="range" id="pain" min="0" max="10" step="1" value="0" aria-label="Hip pinch score"><span class="score" id="painv">0</span></div>
+    <div class="bars" id="bars" aria-label="Last 14 days"></div>
+    <p class="note">Last 14 days. Coral bars are 5 or higher.</p>
+    <div class="hint" id="hint"></div>
+  </section>
+  <section class="card">
+    <h2 style="font-size:28px">Hip phase</h2>
+    <div class="phases" id="phases"></div>
+    <p class="note" id="phdesc"></p>
+  </section>
+  <section class="card">
+    <h2 style="font-size:28px">Backup</h2>
+    <p class="note">Your data lives only on this phone. Save a backup now and then, and before you change phones or clear Chrome.</p>
+    <div class="phases" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <button class="ph" id="exp">Save backup file</button>
+      <button class="ph" id="impb">Restore from file</button>
+    </div>
+    <input type="file" id="imp" accept=".json,application/json" hidden>
+    <p class="note" id="bmsg" aria-live="polite"></p>
+  </section>
+  <section class="card">
+    <h2 style="font-size:28px">Rules</h2>
+    <ul class="rules">
+      <li>Stay in pain-free range. A stretch feeling is fine, a pinch at the front of the hip is your stop sign.</li>
+      <li>Move up a phase only after 2 weeks with hip pinch at 2 or less. Drop back a phase if it climbs to 5 or more.</li>
+      <li>End every strength set 1 to 2 reps short of failure. With light dumbbells that can mean 15 to 25 reps, and that still builds muscle.</li>
+      <li>Hit the top of the rep range? Next time add reps, slow the lowering to 3 seconds, or move to a harder version.</li>
+      <li>Stop and get it checked if the hip locks and won't move, you can't put weight on it, it hurts at night or at rest, you get numbness, or the side snap starts hurting.</li>
+      <li>Never do breath holds in water alone, including the pool.</li>
+      <li>No pool this week? Swap pool days for 30 min of brisk hill walking or bike intervals: 20 s hard, 12 s easy, 8 rounds, 3 times.</li>
+    </ul>
+    <p class="note">Works offline. Phone reminders: mobility every day at 8:00 am, sessions at 5:00 pm, Sunday rest day at 10:00 am. Video links open a YouTube search for that exercise so you can pick a clear demo.</p>
+  </section>
+</main>
+<script>
+{
+const L={
+pullup:{n:"Pull-ups",s:"5 sets, stop 1 to 2 reps before failure",h:["Hang from the bar, hands slightly wider than your shoulders, palms facing away.","Pull your shoulder blades down first, then pull until your chin clears the bar.","Lower slowly over 2 to 3 seconds to a full hang.","Can't do 5 yet? Jump to the top and lower yourself slowly instead."],q:"how to do a proper pull up for beginners"},
+row:{n:"One-arm row (50 lb)",s:"4 x 10 per side",h:["Put one hand and the same-side knee on a bench, chair, or bed. Keep your back flat.","Let the dumbbell hang straight down, then pull it to your hip with your elbow close to your side.","Squeeze the shoulder blade back at the top, then lower slowly."],q:"one arm dumbbell row form"},
+pushup:{n:"Push-ups",s:"4 sets, stop 1 to 2 reps before failure",h:["Hands just wider than your shoulders, body straight from head to heels.","Lower until your chest is about a fist above the floor, elbows angled about 45 degrees from your body.","Push back up without letting your hips sag."],q:"perfect push up form"},
+press:{n:"Overhead press (20 lb)",s:"3 x 12",h:["Stand tall, dumbbells at shoulder height, palms forward.","Tighten your stomach and squeeze your glutes so your lower back doesn't arch.","Press straight up until your arms are straight, then lower slowly."],q:"standing dumbbell shoulder press form"},
+er:{n:"Side-lying external rotation",s:"3 x 15 per arm, 1 extra set on the weaker arm",h:["Lie on your side. Bend the top elbow 90 degrees and keep it pinned to your side. A rolled towel between elbow and ribs helps.","Rotate your forearm up toward the ceiling while the elbow stays in place.","Lower over 3 seconds. Start with no weight or a water bottle. 20 lb is far too heavy for this.","This trains the shoulder muscles paddling neglects."],q:"side lying shoulder external rotation exercise"},
+ytw:{n:"Prone Y-T-W raises",s:"2 x 12 of each letter",h:["Lie face down with your forehead on a towel, thumbs pointing up.","Lift your arms into a Y, then a T, then a W, squeezing your shoulder blades together.","No weight. Small, slow, and controlled."],q:"prone Y T W shoulder exercise"},
+sleeper:{n:"Sleeper stretch",s:"2 x 30 s per side",h:["Lie on your side with the bottom arm in front at shoulder height, elbow bent 90 degrees.","Use your top hand to gently press the bottom forearm toward the floor.","Feel a mild stretch in the back of the shoulder. Back off if the front of the shoulder hurts."],q:"sleeper stretch shoulder"},
+chinup:{n:"Chin-ups",s:"4 sets, stop 1 to 2 reps before failure",h:["Same as a pull-up, but palms face you and hands are shoulder-width apart.","Pull until your chin clears the bar, lower slowly over 3 seconds.","This version works the biceps harder than a pull-up."],q:"how to do a chin up proper form"},
+floorpress:{n:"Floor press (50 lb)",s:"3 x 10 to 15",h:["Lie on your back on the floor, knees bent, a 50 in each hand.","Start with your upper arms resting on the floor, elbows about 45 degrees from your body.","Press both dumbbells straight up, then lower until your upper arms touch the floor again. Pause, then press."],q:"dumbbell floor press form"},
+dips:{n:"Chair dips (lower chest)",s:"3 sets, stop 1 to 2 reps before failure",h:["Put two sturdy chairs or counters side by side, a little wider than your hips. Make sure they can't slide or tip.","Hold one with each hand, arms straight, feet off the floor or lightly on it for help.","Lean your chest slightly forward and lower until your upper arms are about parallel to the floor. Don't go deeper, it strains the shoulders.","Push back up. Too hard? Do incline push-ups with hands on a bench instead, which also hit the lower chest."],q:"parallel bar dips chest form beginner"},
+pullover:{n:"Dumbbell pullover (one 50)",s:"3 x 12",h:["Lie on your back on the floor or a bench, holding one 50 with both hands over your chest.","With a slight bend in your elbows, lower it back behind your head until you feel a stretch in your lats and chest.","Pull it back over your chest. Hits lats and chest together, close to a paddle stroke."],q:"dumbbell pullover form"},
+lateral:{n:"Lateral raise (20 lb)",s:"3 x 10 to 15",h:["Stand tall, a dumbbell in each hand at your sides.","Raise your arms out to the sides to shoulder height, elbows slightly bent, leading with your elbows.","Lower over 3 seconds. If 20 lb is too heavy for 10 clean reps, do one arm at a time holding a post with the other hand."],q:"dumbbell lateral raise form"},
+curl:{n:"Biceps curl (20 lb)",s:"3 x 10 to 15",h:["Stand tall, palms facing forward, elbows pinned to your sides.","Curl the weights up without swinging your body, squeeze at the top.","Lower over 3 seconds."],q:"dumbbell bicep curl form"},
+hammer:{n:"Hammer curl (20 lb)",s:"3 x 10 to 15",h:["Same as a curl, but palms face each other the whole time.","Works the biceps plus the forearm muscles that help your grip on the rails and spear gun."],q:"dumbbell hammer curl form"},
+crunch:{n:"Weighted crunch (20 lb)",s:"3 x 12 to 20",h:["Lie on your back, knees bent, feet flat, holding a 20 on your chest.","Curl your shoulders off the floor by shortening your stomach, not by pulling your neck.","Lower slowly. This bends the spine, not the hip, so it's hip-friendly."],q:"weighted crunch form"},
+kneeraise:{n:"Hanging knee raise",s:"3 x 10 to 15",h:["Hang from the pull-up bar.","Curl your knees up toward your chest by rolling your pelvis up, not just lifting your legs.","Only go as high as stays pinch-free at the front of the hip. Lower slowly without swinging."],q:"hanging knee raise form"},
+hang:{n:"Dead hang",s:"3 x max hold",h:["Hang from the bar with straight arms and relaxed shoulders.","Breathe slowly. Good for paddling shoulders and grip."],q:"dead hang exercise form"},
+bridge:{n:"Glute bridge",s:["3 x 15, both legs","3 x 12 per leg, single leg","3 x 12 per leg, 3 s hold at the top"],h:["Lie on your back, knees bent, feet flat and hip-width apart.","Push through your heels and squeeze your glutes to lift your hips until your body is straight from knees to shoulders.","Pause, then lower slowly. Single-leg version: lift one foot and do the same."],q:"glute bridge proper form"},
+sidelr:{n:"Side-lying leg raise",s:"3 x 15 per side",h:["Lie on your side, bottom knee bent for balance, top leg straight.","Turn your top toes slightly down. Lift the leg up and a little behind you. You should feel it on the side of your hip, not the front.","Lower over 3 seconds. This strengthens the muscles that help control the snap on the side of your hip."],q:"side lying hip abduction glute medius"},
+split:{n:"Split squat (20 lb)",s:["3 x 10 per leg, short range","3 x 10 per leg, a little deeper","3 x 10 per leg, full depth if pain-free"],h:["Stand in a long stride, dumbbells at your sides, back heel up.","Lower straight down by bending both knees. The front knee tracks over the middle toes and doesn't cave inward.","Only go as low as stays pain-free at the front of the hip.","Do 2 extra reps on the left leg to build up that knee."],q:"dumbbell split squat form beginner"},
+rdl:{n:"Romanian deadlift (50 lb)",s:"4 x 10",h:["Stand tall, dumbbells in front of your thighs, knees slightly bent.","Push your hips straight back, sliding the weights down your legs. Your back stays flat the whole time.","Stop when you feel a strong stretch in your hamstrings, around mid-shin, then drive your hips forward to stand."],q:"dumbbell romanian deadlift form"},
+step:{n:"Step-up (20 lb)",s:["3 x 10 per leg, low step","3 x 10 per leg, stair or box","3 x 10 per leg, knee-height box"],h:["Face a stair or sturdy box, dumbbells at your sides.","Put your whole foot on the step and push through that heel to stand up. Don't push off with the back foot.","Keep the knee over the toes and lower slowly.","A higher step bends the hip more, so only raise it when the current height is pain-free."],q:"dumbbell step up form knee"},
+wall:{n:"Wall sit",s:["3 x 30 s, shallow","3 x 45 s","3 x 60 s, thighs close to parallel"],h:["Lean your back flat against a wall and slide down until your knees bend.","Knees over ankles, weight in your heels.","Builds quad strength for the knee without much joint movement. Go only as deep as feels fine."],q:"wall sit proper form"},
+calf:{n:"Single-leg calf raise",s:"3 x 15 per leg",h:["Stand on one foot on the edge of a stair, holding something for balance.","Rise up onto your toes as high as you can, then lower slowly below the step."],q:"single leg calf raise on stairs"},
+sideplank:{n:"Side plank",s:"2 x 30 s per side",h:["Lie on your side with your elbow under your shoulder and legs stacked.","Lift your hips so your body forms a straight line. Don't let your hips sag.","Too hard? Bend your knees and hold the plank from your knees."],q:"side plank form beginner"},
+deadbug:{n:"Dead bug",s:"3 x 8 per side",h:["Lie on your back, arms pointing up, knees bent 90 degrees in the air.","Press your lower back into the floor, then slowly lower your opposite arm and leg toward the floor.","Return and switch sides. This trains your core to stop your lower back from over-arching when you paddle."],q:"dead bug exercise form"},
+goblet:{n:"Box goblet squat (50 lb)",s:["","3 x 10 to a chair or box, pain-free depth","4 x 10, lower box or full depth if pain-free"],h:["Hold one dumbbell upright against your chest.","Sit back and down to a chair or box, chest up, knees tracking over your toes.","Stand back up. Lower the box over the weeks only if there's no pinch at the front of the hip."],q:"goblet squat to box form"},
+bounds:{n:"Lateral bounds",s:"3 x 6 per side",h:["Jump sideways off one leg and land softly on the other.","Hold the landing for 2 seconds with the knee over the toes.","Builds the landing control your knees need on the board."],q:"lateral bounds exercise"},
+jumps:{n:"Squat jumps",s:"4 x 6",h:["Squat to a comfortable depth, then jump straight up.","Land softly through the balls of your feet into the next squat, knees tracking over toes.","Stop if the front of the hip pinches."],q:"squat jump landing form"},
+popup:{n:"Pop-up practice",s:"3 x 8, slow and controlled",h:["Lie face down like you're on your board, hands by your chest.","Push up and bring your feet under you into your stance in one move.","Smooth, not fast. If the front of the hip pinches, go back to phase 2."],q:"surf pop up practice at home"},
+hipflex:{n:"Half-kneeling hip flexor stretch",s:"2 x 30 s per side",h:["Kneel on one knee with the other foot in front.","Tuck your tailbone under and squeeze the glute of the kneeling leg, then shift forward slightly.","You'll feel it in the front of the kneeling hip. Paddling keeps this area tight."],q:"half kneeling hip flexor stretch"},
+itb:{n:"Standing IT band stretch",s:"2 x 30 s per side",h:["Stand and cross one leg behind the other.","Push your hips out toward the side of the back leg and reach that arm overhead and across.","You should feel it along the outside of the back leg's hip."],q:"standing IT band stretch"},
+fig4:{n:"Figure-4 stretch",s:"2 x 30 s per side",h:["Lie on your back and cross one ankle over the opposite knee.","Gently pull the bottom thigh toward you until you feel it in the glute of the crossed leg.","Stop before any pinch at the front of the hip. This stretches the glute muscle that can cause the side snap."],q:"supine figure 4 stretch"},
+rock:{n:"Quadruped rock back",s:"2 x 10, slow",h:["Start on hands and knees, back flat.","Slowly rock your hips back toward your heels, stopping just before a pinch, then return.","This doubles as your hip range test. Notice how far you get over the weeks."],q:"quadruped rock back hip mobility"},
+tspine:{n:"Towel roll upper-back extension",s:"10 reps",h:["Lie on your back with a tightly rolled towel or foam roller across your upper back.","With your hands behind your head, gently arch back over it. Move it up an inch and repeat.","This trains your upper back to do the arching so your lower back doesn't have to."],q:"thoracic extension foam roller"},
+openbook:{n:"Open books",s:"10 per side",h:["Lie on your side, knees bent and stacked, arms straight out in front.","Sweep the top arm open to the other side, following it with your eyes.","Keep your knees together. Builds rotation for turns and paddling."],q:"open book thoracic rotation exercise"},
+ninety:{n:"90/90 hip switches, gentle",s:"2 x 8",h:["Sit with both knees bent 90 degrees, one leg in front and one to the side.","Use your hands for support and slowly rotate both legs to the other side.","Stay in a pinch-free range. Skip it if the front of the hip hurts."],q:"90 90 hip switch beginner"},
+sprint:{n:"Pool sprints",s:"About 45 min",h:["Warm up with 400 easy, any stroke.","3 rounds of 8 x 25 fast freestyle, about 15 s rest between, 2 min between rounds.","4 x 50 head-up freestyle (eyes forward like paddling) with 30 s rest.","Cool down with 200 easy.","Use open turns, not flip turns, while your hips recover."]},
+distance:{n:"Pool distance",s:"About 50 min",h:["Warm up with 300 easy.","10 x 200 steady freestyle, 15 to 20 s rest. Use fins for half if the pool allows.","Cool down with 200 easy.","No breath-hold work alone in the water, ever."]},
+easy:{n:"Easy swim",s:"20 min",h:["Relaxed freestyle, open turns. This is recovery, not training."]},
+apnea:{n:"Dry CO2 table (lying down)",s:"8 holds, about 20 min",h:["Lie on a bed or couch. Never do this in water or standing.","On a separate day, find your comfortable max breath hold. Today's holds are about 60% of that.","Do 8 holds of the same length. Rest starts at 2:00 and drops 15 s each round.","Breathe normally between holds. Don't breathe fast and deep beforehand: that delays the urge to breathe and is how blackouts happen."],q:"freediving CO2 table dry training"}
+};
+const S=p=>({
+0:{t:"Rest + apnea",a:["apnea"]},
+1:{t:"Pool sprints",a:["sprint"]},
+2:{t:"Upper A + legs",a:["pullup","floorpress","row","lateral","curl","dips","split","rdl","er","ytw"]},
+3:{t:"Pool distance",a:["distance"]},
+4:{t:"Lower body + core",a:["bridge","sidelr","split","rdl","step","wall","calf"].concat(p>1?["goblet"]:[],p>2?["bounds","jumps","popup"]:[],["crunch","deadbug","sideplank"],p>1?["kneeraise"]:[])},
+5:{t:"Pool sprints",a:["sprint"]},
+6:{t:"Upper B + legs + easy swim",a:["chinup","pullover","press","pushup","dips","hammer","bridge","step","er","sleeper","hang","easy"]}
+});
+const MOB=p=>["hipflex","itb","fig4","rock","tspine","openbook"].concat(p>1?["ninety"]:[]);
+const PH=["Weeks 1 to 3: pain-free range only. Build glute, quad, and core strength, no deep squats or jumps.","Weeks 4 to 6: add box goblet squats and gentle 90/90 switches. Go a little deeper on split squats and step-ups.","Week 7 on: full-depth squats if pain-free, plus jumps, bounds, and pop-up practice to get ready for the water."];
+const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+let st={done:{},pain:{},phase:1};
+try{const r=localStorage.getItem("surfTrk");if(r)st=Object.assign(st,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem("surfTrk",JSON.stringify(st))}catch(e){}};
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=new Date();today.setHours(0,0,0,0);
+let sel=new Date(today);
+const ids=d=>{const s=S(st.phase)[d.getDay()];return{t:s.t,a:s.a,m:MOB(st.phase)}};
+const pct=d=>{const x=ids(d),all=x.a.concat(x.m),k=key(d),dn=st.done[k]||{};const c=all.filter(i=>dn[i]).length;return Math.round(100*c/all.length)};
+const sets=i=>{const s=L[i].s;return Array.isArray(s)?s[st.phase-1]:s};
+const yt=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+const itemHTML=(i,dn)=>{const e=L[i],on=!!dn[i];return '<div class="item'+(on?' done':'')+'"><div class="row"><input type="checkbox" id="c-'+i+'" data-i="'+i+'"'+(on?' checked':'')+'><label for="c-'+i+'"><b>'+e.n+'</b><span class="sets">'+sets(i)+'</span></label></div><details><summary>How to do it</summary><ol>'+e.h.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(e.q?'<a class="vid" href="'+yt(e.q)+'" target="_blank" rel="noopener">Watch a demo on YouTube</a>':'')+'</details></div>'};
+function week(){
+  const m=new Date(today);m.setDate(m.getDate()-((m.getDay()+6)%7));
+  let h="";for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const p=pct(d);
+    h+='<button class="day'+(key(d)===key(sel)?' sel':'')+'" data-d="'+key(d)+'"><small>'+DN[d.getDay()]+'</small><b>'+d.getDate()+'</b><div class="meter"><i style="width:'+p+'%"></i></div></button>'}
+  document.getElementById("week").innerHTML=h;
+  document.querySelectorAll(".day").forEach(b=>b.onclick=()=>{const [y,mo,da]=b.dataset.d.split("-").map(Number);sel=new Date(y,mo-1,da);render()});
+}
+function session(){
+  const x=ids(sel),k=key(sel),dn=st.done[k]||{};
+  const label=key(sel)===key(today)?"Today":DN[sel.getDay()]+" "+sel.getDate();
+  document.getElementById("session").innerHTML='<div class="head"><h2>'+label+': '+x.t+'</h2><span class="pct">'+pct(sel)+'% done</span></div>'+x.a.map(i=>itemHTML(i,dn)).join('')+'<h3>Daily mobility, 10 to 15 min</h3>'+x.m.map(i=>itemHTML(i,dn)).join('');
+  document.querySelectorAll("#session input[type=checkbox]").forEach(c=>c.onchange=()=>{st.done[k]=st.done[k]||{};st.done[k][c.dataset.i]=c.checked;save();render()});
+}
+function hip(){
+  const k=key(sel),v=st.pain[k]??0;
+  document.getElementById("pain").value=v;document.getElementById("painv").textContent=v;
+  let h="",vals=[];for(let i=13;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);const p=st.pain[key(d)];if(p!=null)vals.push(p);
+    h+='<span'+(p>=5?' class="hi"':'')+' style="height:'+(p==null?4:Math.max(6,p*10))+'%" title="'+key(d)+': '+(p==null?'not logged':p)+'"></span>'}
+  document.getElementById("bars").innerHTML=h;
+  const recent=[];for(let i=2;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);const p=st.pain[key(d)];if(p!=null)recent.push(p)}
+  let msg="Log a score each day. After 2 weeks of scores at 2 or less, you're ready for the next phase.";
+  if(recent.some(p=>p>=5))msg="Pinch has been 5 or higher recently. Drop back a phase or rest the hip for a few days.";
+  else if(st.phase<3&&vals.length>=10&&Math.max(...vals)<=2)msg="2 weeks at 2 or less. You're ready to try phase "+(st.phase+1)+".";
+  else if(st.phase===3&&vals.length>=10&&Math.max(...vals)<=2)msg="Holding steady in phase 3. Keep going.";
+  document.getElementById("hint").textContent=msg;
+}
+function phases(){
+  document.getElementById("phases").innerHTML=[1,2,3].map(p=>'<button class="ph'+(st.phase===p?' on':'')+'" data-p="'+p+'">Phase '+p+'</button>').join('');
+  document.getElementById("phdesc").textContent=PH[st.phase-1];
+  document.querySelectorAll(".ph").forEach(b=>b.onclick=()=>{st.phase=+b.dataset.p;save();render()});
+}
+document.getElementById("pain").oninput=e=>{const v=+e.target.value;st.pain[key(sel)]=v;document.getElementById("painv").textContent=v;save();hip()};
+function render(){week();session();hip();phases()}
+render();
+const bm=document.getElementById("bmsg");
+document.getElementById("exp").onclick=()=>{try{const b=new Blob([JSON.stringify(st)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="surf-tracker-backup-"+key(today)+".json";document.body.appendChild(a);a.click();a.remove();bm.textContent="Backup saved to your Downloads folder."}catch(e){bm.textContent="Couldn't save the backup on this device."}};
+document.getElementById("impb").onclick=()=>document.getElementById("imp").click();
+document.getElementById("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=="object"||!d.done)throw 0;st={done:d.done||{},pain:d.pain||{},phase:[1,2,3].includes(d.phase)?d.phase:1};save();render();bm.textContent="Backup restored."}catch(x){bm.textContent="That file isn't a tracker backup."}};r.readAsText(f)};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+}
+</script>
+</body>
+</html>
