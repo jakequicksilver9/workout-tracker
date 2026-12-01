@@ -86,6 +86,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
     <div class="hint" id="hint"></div>
   </section>
   <section class="card">
+    <h2 style="font-size:28px">Pool access</h2>
+    <div class="phases" id="pools" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+    <p class="note">No pool: pool days become land intervals and cardio. Switch to Yes once you find one.</p>
+  </section>
+  <section class="card">
     <h2 style="font-size:28px">Hip phase</h2>
     <div class="phases" id="phases"></div>
     <p class="note" id="phdesc"></p>
@@ -109,7 +114,6 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
       <li>Hit the top of the rep range? Next time add reps, slow the lowering to 3 seconds, or move to a harder version.</li>
       <li>Stop and get it checked if the hip locks and won't move, you can't put weight on it, it hurts at night or at rest, you get numbness, or the side snap starts hurting.</li>
       <li>Never do breath holds in water alone, including the pool.</li>
-      <li>No pool this week? Swap pool days for 30 min of brisk hill walking or bike intervals: 20 s hard, 12 s easy, 8 rounds, 3 times.</li>
     </ul>
     <p class="note">Works offline. Phone reminders: mobility every day at 8:00 am, sessions at 5:00 pm, Sunday rest day at 10:00 am. Video links open a YouTube search for that exercise so you can pick a clear demo.</p>
   </section>
@@ -157,27 +161,31 @@ ninety:{n:"90/90 hip switches, gentle",s:"2 x 8",h:["Sit with both knees bent 90
 sprint:{n:"Pool sprints",s:"About 45 min",h:["Warm up with 400 easy, any stroke.","3 rounds of 8 x 25 fast freestyle, about 15 s rest between, 2 min between rounds.","4 x 50 head-up freestyle (eyes forward like paddling) with 30 s rest.","Cool down with 200 easy.","Use open turns, not flip turns, while your hips recover."]},
 distance:{n:"Pool distance",s:"About 50 min",h:["Warm up with 300 easy.","10 x 200 steady freestyle, 15 to 20 s rest. Use fins for half if the pool allows.","Cool down with 200 easy.","No breath-hold work alone in the water, ever."]},
 easy:{n:"Easy swim",s:"20 min",h:["Relaxed freestyle, open turns. This is recovery, not training."]},
+landint:{n:"Interval circuit (beach-break conditioning)",s:"About 35 min",h:["Warm up for 5 min: arm circles, easy low step-ups, push-ups against a counter.","Circuit: 20 s hard, 12 s easy, 8 rounds in a row. Rotate through prone swimmers, push-ups, bent-over alternating rows with the 20s, and fast low step-ups.","Do the circuit 3 times with 2 min rest between.","Finish with 3 x 30 s of nonstop prone swimmers, 30 s rest between.","Hard means breathing hard but with clean form. The short bursts mirror beach-break paddling."],q:"prone swimmers exercise"},
+landaero:{n:"Steady cardio (long swim stand-in)",s:"40 to 50 min",h:["Brisk walk, hilly hike, or easy bike ride at a pace where you can still talk in short sentences.","Jogging is fine if your hips stay pain-free during it and the next morning. Note it in the hip check.","This keeps up the aerobic base your long shore swims need."]},
+paddlecirc:{n:"Paddle endurance circuit",s:"3 rounds",h:["60 s prone swimmers: lie face down, arms overhead, chest slightly lifted. Sweep your arms down to your hips and back up, like a slow paddle stroke.","30 s dead hang from the pull-up bar.","10 slow push-ups.","Rest 60 s, then repeat."],q:"prone swimmers exercise"},
+walk:{n:"Easy walk",s:"20 to 30 min",h:["Relaxed pace. This is recovery, not training."]},
 apnea:{n:"Dry CO2 table (lying down)",s:"8 holds, about 20 min",h:["Lie on a bed or couch. Never do this in water or standing.","On a separate day, find your comfortable max breath hold. Today's holds are about 60% of that.","Do 8 holds of the same length. Rest starts at 2:00 and drops 15 s each round.","Breathe normally between holds. Don't breathe fast and deep beforehand: that delays the urge to breathe and is how blackouts happen."],q:"freediving CO2 table dry training"}
 };
-const S=p=>({
+const S=(p,w)=>({
 0:{t:"Rest + apnea",a:["apnea"]},
-1:{t:"Pool sprints",a:["sprint"]},
+1:{t:w?"Pool sprints":"Land intervals",a:w?["sprint"]:["landint"]},
 2:{t:"Upper A + legs",a:["pullup","floorpress","row","lateral","curl","dips","split","rdl","er","ytw"]},
-3:{t:"Pool distance",a:["distance"]},
+3:{t:w?"Pool distance":"Cardio + paddle endurance",a:w?["distance"]:["landaero","paddlecirc"]},
 4:{t:"Lower body + core",a:["bridge","sidelr","split","rdl","step","wall","calf"].concat(p>1?["goblet"]:[],p>2?["bounds","jumps","popup"]:[],["crunch","deadbug","sideplank"],p>1?["kneeraise"]:[])},
-5:{t:"Pool sprints",a:["sprint"]},
-6:{t:"Upper B + legs + easy swim",a:["chinup","pullover","press","pushup","dips","hammer","bridge","step","er","sleeper","hang","easy"]}
+5:{t:w?"Pool sprints":"Land intervals",a:w?["sprint"]:["landint"]},
+6:{t:w?"Upper B + legs + easy swim":"Upper B + legs + easy walk",a:["chinup","pullover","press","pushup","dips","hammer","bridge","step","er","sleeper","hang",w?"easy":"walk"]}
 });
 const MOB=p=>["hipflex","itb","fig4","rock","tspine","openbook"].concat(p>1?["ninety"]:[]);
 const PH=["Weeks 1 to 3: pain-free range only. Build glute, quad, and core strength, no deep squats or jumps.","Weeks 4 to 6: add box goblet squats and gentle 90/90 switches. Go a little deeper on split squats and step-ups.","Week 7 on: full-depth squats if pain-free, plus jumps, bounds, and pop-up practice to get ready for the water."];
 const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-let st={done:{},pain:{},phase:1};
+let st={done:{},pain:{},phase:1,pool:false};
 try{const r=localStorage.getItem("surfTrk");if(r)st=Object.assign(st,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem("surfTrk",JSON.stringify(st))}catch(e){}};
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const today=new Date();today.setHours(0,0,0,0);
 let sel=new Date(today);
-const ids=d=>{const s=S(st.phase)[d.getDay()];return{t:s.t,a:s.a,m:MOB(st.phase)}};
+const ids=d=>{const s=S(st.phase,st.pool)[d.getDay()];return{t:s.t,a:s.a,m:MOB(st.phase)}};
 const pct=d=>{const x=ids(d),all=x.a.concat(x.m),k=key(d),dn=st.done[k]||{};const c=all.filter(i=>dn[i]).length;return Math.round(100*c/all.length)};
 const sets=i=>{const s=L[i].s;return Array.isArray(s)?s[st.phase-1]:s};
 const yt=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
@@ -211,15 +219,19 @@ function hip(){
 function phases(){
   document.getElementById("phases").innerHTML=[1,2,3].map(p=>'<button class="ph'+(st.phase===p?' on':'')+'" data-p="'+p+'">Phase '+p+'</button>').join('');
   document.getElementById("phdesc").textContent=PH[st.phase-1];
-  document.querySelectorAll(".ph").forEach(b=>b.onclick=()=>{st.phase=+b.dataset.p;save();render()});
+  document.querySelectorAll("#phases .ph").forEach(b=>b.onclick=()=>{st.phase=+b.dataset.p;save();render()});
 }
 document.getElementById("pain").oninput=e=>{const v=+e.target.value;st.pain[key(sel)]=v;document.getElementById("painv").textContent=v;save();hip()};
-function render(){week();session();hip();phases()}
+function pools(){
+  document.getElementById("pools").innerHTML=[[false,"No pool"],[true,"Have a pool"]].map(([v,l])=>'<button class="ph'+(st.pool===v?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('');
+  document.querySelectorAll("#pools .ph").forEach(b=>b.onclick=()=>{st.pool=b.dataset.v==="true";save();render()});
+}
+function render(){week();session();hip();pools();phases()}
 render();
 const bm=document.getElementById("bmsg");
 document.getElementById("exp").onclick=()=>{try{const b=new Blob([JSON.stringify(st)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="surf-tracker-backup-"+key(today)+".json";document.body.appendChild(a);a.click();a.remove();bm.textContent="Backup saved to your Downloads folder."}catch(e){bm.textContent="Couldn't save the backup on this device."}};
 document.getElementById("impb").onclick=()=>document.getElementById("imp").click();
-document.getElementById("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=="object"||!d.done)throw 0;st={done:d.done||{},pain:d.pain||{},phase:[1,2,3].includes(d.phase)?d.phase:1};save();render();bm.textContent="Backup restored."}catch(x){bm.textContent="That file isn't a tracker backup."}};r.readAsText(f)};
+document.getElementById("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=="object"||!d.done)throw 0;st={done:d.done||{},pain:d.pain||{},phase:[1,2,3].includes(d.phase)?d.phase:1,pool:d.pool===true};save();render();bm.textContent="Backup restored."}catch(x){bm.textContent="That file isn't a tracker backup."}};r.readAsText(f)};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 }
